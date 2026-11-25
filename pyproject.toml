@@ -15,7 +15,7 @@ scripts = [
   "rich>=13",
 ]
 dev = [
-  "ansible>=14.5,<15",
+  "ansible>=15,<16",
   "ansible-lint>=26,<27",
   "pre-commit>=4.5,<5",
   "yamllint>=1.37",
