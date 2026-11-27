@@ -14,8 +14,21 @@ service:
 desktop:
   shmSizeLimit: 1Gi
   # Browser-reachable port used by the Web UI to build the noVNC URL.
-  # The Ingress terminates TLS on 443 and routes /novnc-* to the desktop port.
+  # The Ingress terminates TLS on 443 and routes
+  # /novnc-<assetRevision>/* to the desktop port.
   publicPort: 443
+  # Directory the image publishes noVNC in relative to vnc.html; it equals the
+  # image's DSH_NOVNC_ASSET_REVISION, and the browser-desktop plugin builds
+  # /novnc-<assetRevision>/vnc.html from that variable. Check it with
+  # `kubectl -n deepseek-harness exec deepseek-harness-0 -- printenv DSH_NOVNC_ASSET_REVISION`
+  # when the image tag changes.
+  #
+  # The Ingress path must be this whole first segment. The Tailscale ingress
+  # proxy matches serve mounts segment by segment (ipn/ipnlocal getServeHandler
+  # walks path.Dir), so a bare "/novnc-" prefix matches no request: it falls
+  # through to the "/" mount, i.e. the DSH Web app, which answers 404 and
+  # leaves the sidebar's browser-desktop panel white.
+  assetRevision: debian-1.6.0-2
 
 persistence:
   enabled: true

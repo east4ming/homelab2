@@ -22,7 +22,7 @@ spec:
                 name: {{ include "deepseek-harness.fullname" . }}-tailscale
                 port:
                   name: http
-          - path: /novnc-
+          - path: /novnc-{{ .Values.desktop.assetRevision }}
             pathType: Prefix
             backend:
               service:

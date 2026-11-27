@@ -34,10 +34,11 @@
     },
     "desktop": {
       "type": "object",
-      "required": ["shmSizeLimit"],
+      "required": ["shmSizeLimit", "assetRevision"],
       "properties": {
         "shmSizeLimit": { "type": "string", "pattern": "^[0-9]+(Ei|Pi|Ti|Gi|Mi|Ki)$" },
-        "publicPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        "publicPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "assetRevision": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }
       }
     },
     "persistence": {

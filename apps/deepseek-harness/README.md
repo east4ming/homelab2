@@ -15,7 +15,7 @@ DeepSeek Harness（DSH）单用户 Web 实例，以 vendored 的上游 Helm Char
 | 差异 | 原因 |
 | --- | --- |
 | `service-tailscale` ClusterIP | Tailscale L7 Ingress 要求后端 Service 有 ClusterIP；上游 Headless 不能直接用 |
-| `ingress-web` / `ingress-desktop` | 两个 tailnet 入口；Web Ingress 另把 `/novnc-*` 路由到 6080，供 UI 内桌面入口使用 |
+| `ingress-web` / `ingress-desktop` | 两个 tailnet 入口；Web Ingress 另把 `/novnc-<assetRevision>/*` 路由到 6080，供 UI 内桌面入口使用（路径必须是完整第一段，见「浏览器桌面白屏」） |
 | `pvc-workspace` / `pvc-tools` / `pvc-skills` | 20Gi/20Gi/1Gi RWO；带 keep/prune 注解 |
 | StatefulSet 卷与 env | 挂载工作区/工具/skills；把 `XDG_*` 从 `/tmp` 覆盖到工具卷；`desktop.publicPort=443` |
 | `resources.limits` | Constitution 要求显式 limits |
@@ -46,7 +46,8 @@ DeepSeek Harness（DSH）单用户 Web 实例，以 vendored 的上游 Helm Char
 
    - Web：`https://dsh.west-beta.ts.net`（未认证 401；从日志取 token）
    - 桌面：`https://dsh-desktop.west-beta.ts.net`（无认证，仅 tailnet）
-   - Web UI 侧栏的“浏览器桌面”走 `https://dsh.west-beta.ts.net/novnc-*`
+   - Web UI 侧栏的“浏览器桌面”走 `https://dsh.west-beta.ts.net/novnc-<assetRevision>/`（当前
+     `novnc-debian-1.6.0-2`；该段来自镜像的 `DSH_NOVNC_ASSET_REVISION`）
 
 ## 一次性工具安装
 
@@ -147,10 +148,28 @@ skills 内容不提交到 Git。
 
 - 升级上游 Chart：重新复制上游 `charts/deepseek-harness`，逐项重放本目录新增的卷/Ingress/NP/env；
   不要直接覆盖本地差异。镜像 tag 在 `values.yaml` 显式固定，不使用 `latest`。
-- 升级镜像：改 `image.tag`，ArgoCD 同步；PVC 保留。降级前确认 DSH 数据卷兼容性。
+- 升级镜像：改 `image.tag`，ArgoCD 同步；PVC 保留。降级前确认 DSH 数据卷兼容性。镜像内的 noVNC
+  资产目录名可能随镜像变化，必须同步 `desktop.assetRevision`（取
+  `kubectl -n deepseek-harness exec deepseek-harness-0 -- printenv DSH_NOVNC_ASSET_REVISION`），
+  否则侧栏“浏览器桌面”会因 Ingress 路径不匹配而白屏。
 - 回滚：ArgoCD Sync 到上一个 tag；四块 PVC 保留。代码回滚用 `git revert`。
 - 收回集群权限：撤销 `ClusterRoleBinding/deepseek-harness`（或回滚 Chart）；Pod 的 SA token 随即失去权限，
   已建立的连接在下次 API 调用时被拒。
+
+## 浏览器桌面白屏
+
+侧栏左下角「浏览器桌面」的 iframe 指向 `https://<ingress.web.host>/novnc-<assetRevision>/vnc.html`。
+Tailscale ingress proxy 按**完整路径段**匹配 serve mount（`path.Dir` 逐级回退），所以 mount 写成
+`/novnc-` 时永远匹配不到 `/novnc-debian-1.6.0-2/...`，请求回落到 `/`（DSH Web）并得到 404 空响应，
+面板即为白屏。Ingress 的 path 必须等于 `<assetRevision>` 所在的整段，与镜像保持一致。
+
+自检：
+
+```sh
+kubectl -n deepseek-harness exec deepseek-harness-0 -- printenv DSH_NOVNC_ASSET_REVISION
+kubectl -n deepseek-harness exec deepseek-harness-0 -- \
+  curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:6080/novnc-<assetRevision>/vnc.html  # 期望 200
+```
 
 ## Ingress 与 Host/Origin
 
