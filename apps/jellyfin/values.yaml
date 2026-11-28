@@ -11,8 +11,8 @@ app-template:
         main:
           image:
             repository: nyanmisaka/jellyfin
-            tag: latest
-            pullPolicy: Always
+            tag: 261006-amd64-testing
+            pullPolicy: IfNotPresent
           probes:
             liveness:
               enabled: true
