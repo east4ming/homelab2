@@ -28,7 +28,7 @@ app-template:
               memory: 1200Mi
             requests:
               cpu: 64m
-              memory: 897Mi
+              memory: 611Mi
         transmission:
           image:
             repository: lscr.io/linuxserver/transmission

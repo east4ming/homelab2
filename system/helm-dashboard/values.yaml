@@ -23,6 +23,6 @@ helm-dashboard:
   resources:
     requests:
       cpu: 25m
-      memory: 512Mi
+      memory: 200Mi
     limits:
       memory: 2Gi

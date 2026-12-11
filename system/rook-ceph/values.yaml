@@ -236,7 +236,7 @@ rook-ceph-cluster:
           memory: 2Gi
         requests:
           cpu: 7m
-          memory: 584Mi
+          memory: 200Mi
       mon:
         limits:
           memory: 1451Mi
@@ -248,7 +248,7 @@ rook-ceph-cluster:
           memory: 2264Mi
         requests:
           cpu: 40m
-          memory: 1500Mi
+          memory: 1300Mi
   cephBlockPools:
     - name: standard-rwo
       spec:
