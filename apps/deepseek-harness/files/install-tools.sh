@@ -28,10 +28,10 @@ export PATH="$HOME/.local/bin:$XDG_DATA_HOME/mise/shims:$PATH"
 
 echo "==> installing uv tools"
 for package in specify-cli pre-commit pyrefly yamllint; do
-  if ! uv tool list 2>/dev/null | grep -qE "(^|[[:space:]])${package} "; then
+  if ! grep -qE "(^|[[:space:]])${package} " < <(uv tool list 2>/dev/null); then
     uv tool install "$package"
   fi
-  if ! uv tool list 2>/dev/null | grep -qE "(^|[[:space:]])${package} "; then
+  if ! grep -qE "(^|[[:space:]])${package} " < <(uv tool list 2>/dev/null); then
     echo "ERROR: uv tool $package was not installed" >&2
     exit 1
   fi
