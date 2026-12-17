@@ -60,7 +60,7 @@ uv run --frozen mkdocs build --strict
 
 ## 工具来源
 
-- **mise**（`.mise.toml`，精确版本）：argocd、dyff、go、gotestsum、helm、jq、k3d、k9s、kubectl、kustomize、neovim、opentofu、shellcheck。
+- **mise**（`.mise.toml`，精确版本）：argocd、dyff、go、gotestsum、helm、jq、k3d、k9s、kubectl、kustomize、opentofu、shellcheck。
 - **uv**（`pyproject.toml` groups）：
   - `scripts`：脚本运行依赖（jinja2、kubernetes、netaddr、pexpect、requests、rich）。
   - `dev`：ansible、ansible-lint、pre-commit、yamllint。
