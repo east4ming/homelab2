@@ -47,3 +47,13 @@
 - [x] T026 主题分支 `011-fix-apparmor-signal` + PR 合入 `master`
 - [x] T027 打 annotated tag `v2026.10.29`，推送 Gitea + GitHub 并双侧复核
 - [x] T028 在 Gitea（权威）与 GitHub（镜像）创建 Release，正文与 changelog 一致
+
+## Phase 5: 上游修复落地（2026-12-18）
+
+- [x] T029 确认 containerd v2.3.8 / v2.4.3（2026-12-03）已含 `peer={{.Name}}//&unconfined` 的 `signal`/`ptrace` 规则
+- [x] T030 确认 k3s v1.37.4 内置 containerd v2.3.8-k3s1，集群升级到位
+- [x] T031 4 台节点卸载旧 `cri-containerd.apparmor.d` profile，由 containerd 2.3.8 用新模板重载
+- [x] T032 4 台节点恢复 `kernel.apparmor_restrict_unprivileged_unconfined=1` 并从 sysctl.d 删除 `=0` 行
+- [x] T033 删除 `metal/roles/prerequisites` 中的 `=0` workaround 及其注释
+- [x] T034 重建 rsshub/semaphore 的 gosu 数据库 Pod，验证 stacking 标签下信号与启动正常
+- [x] T035 更新排障文档、spec 011 与 changelog `v2026.12.18`

@@ -8,6 +8,16 @@
 
 **Input**: User description: 修复 7.0.0-42 内核升级后 AppArmor 拒绝容器内信号投递导致 gosu 自旋、postgres/mysql 无法启动的问题
 
+## 后续（2026-12-18）
+
+根因最终确认在 containerd CRI AppArmor profile：它缺少匹配强制 stack 标签的
+`signal`/`ptrace` 规则。containerd PR
+[#14487](https://github.com/containerd/containerd/pull/14487) 于 2026-11-16 合并，
+随 containerd v2.3.8 / v2.4.3（2026-12-03）发布，k3s v1.37.4 起内置
+containerd v2.3.8-k3s1。本集群已升级到 k3s v1.37.4，删除了本节之前记录的
+`kernel.apparmor_restrict_unprivileged_unconfined=0` workaround，恢复默认加固 `1`。
+当前状态与验证见 changelog `v2026.12.18` 与排障文档。
+
 ## 背景与现状
 
 2026-10-29 对 4 台节点执行 `apt upgrade` 后逐台重启（涉及
