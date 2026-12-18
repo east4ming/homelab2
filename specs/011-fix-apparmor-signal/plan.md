@@ -145,3 +145,20 @@ $ sudo sysctl -w kernel.apparmor_restrict_unprivileged_unconfined=0
 - 独立遗留：IPv6 `node-ip` 前缀过期（kubelet 持续报
   `failed to validate secondaryNodeIP`，hostNetwork Pod 的 IPv6 endpoint 指向
   不存在的地址）；修复需更新 `config.yaml` 并滚动重启 k3s，可在下次维护窗口执行。
+
+## 7. 后续（2026-12-18）：workaround 下线，恢复默认加固
+
+上游修复已发布并落地，`=0` 的 sysctl workaround 不再需要：
+
+- containerd PR [#14487](https://github.com/containerd/containerd/pull/14487)
+  2026-11-16 合并，v2.3.8 / v2.4.3（2026-12-03）发布，profile 增加
+  `signal`/`ptrace` 的 `peer={{.Name}}//&unconfined` 规则。
+- k3s v1.37.4 起内置 containerd v2.3.8-k3s1；集群已升级。
+- **profile 需要手动重载**：containerd 的 `LoadDefaultProfile()` 在 profile 已加载时
+  直接跳过，k3s 升级不会刷新内核里旧版 profile。做法：卸载
+  `cri-containerd.apparmor.d`（`/sys/kernel/security/apparmor/.remove`），再由新建容器
+  触发 containerd 以新模板重新加载；或重启节点。
+- 4 台节点恢复 `kernel.apparmor_restrict_unprivileged_unconfined=1`，删除
+  `/etc/sysctl.d/90-homelab-prerequisites.conf` 与仓库 role 里的 `=0` 行。
+- 验证：新容器标签为 `cri-containerd.apparmor.d//&unconfined`，容器内
+  `kill -TERM` 返回 0；重建的 rsshub PostgreSQL、semaphore MySQL/semaphore 正常就绪。

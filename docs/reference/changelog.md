@@ -2,6 +2,36 @@
 
 版本号格式与发布流程见 [版本管理](versioning.md)。新条目置顶，标题即 git 标签名。
 
+## v2026.12.18
+
+containerd v2.3.8 / v2.4.3（2026-12-03）合入 AppArmor stacked-profile 修复（PR #14487：
+`signal`/`ptrace` 增加 `peer={{.Name}}//&unconfined` 规则），k3s v1.37.4 起内置
+containerd v2.3.8-k3s1。本集群已升级到 k3s v1.37.4+k3s1，移除 2026-10-29 为绕过
+内核 7.0.0-42 强制 stack 回归而加的 `kernel.apparmor_restrict_unprivileged_unconfined=0`
+workaround，恢复 AppArmor 默认加固。
+
+### 变更
+
+- `chore(metal/prerequisites)`：删除 sysctl loop 中的
+  `kernel.apparmor_restrict_unprivileged_unconfined = 0` 及说明注释。
+- 4 台节点：从 `/etc/sysctl.d/90-homelab-prerequisites.conf` 删除该行，
+  `sysctl -w kernel.apparmor_restrict_unprivileged_unconfined=1`；卸载旧的
+  `cri-containerd.apparmor.d` profile 后由 containerd 2.3.8 以新模板重新加载
+  （containerd 的 `LoadDefaultProfile()` 在 profile 已加载时会跳过，k3s 升级不会
+  自动刷新内核里的旧 profile）。
+
+### 文档
+
+- `docs(011)`：排障文档更新为正式方案（containerd ≥ 2.3.8 / k3s ≥ 1.37.4，含
+  profile 重载步骤、验证与回退）；spec / plan / tasks 补充 2026-12-18 后续记录。
+
+### 线上状态
+
+- 4 台节点 `unprivileged_unconfined=1`、`unprivileged_userns=1`；新容器标签为
+  `cri-containerd.apparmor.d//&unconfined`，容器内 `kill -TERM` 返回 0。
+- 重建 `rsshub/database-postgres`、`semaphore/{semaphore-mysql,semaphore}` 后
+  均 Running；`pg_isready` 通过、`mysqld is alive`；rsshub、semaphore 应用正常。
+
 ## v2026.11.20
 
 DSH 接替对话入口后，本仓库第二次整体下线一个应用层组件：`apps/lobe-chat/` 与 `apps/ollama/`
