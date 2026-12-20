@@ -18,6 +18,6 @@ COPY . .
 
 RUN .venv/bin/mkdocs build --strict
 
-FROM docker.io/library/nginx:1.27-alpine
+FROM docker.io/library/nginx:1.29-alpine
 
 COPY --from=build /src/site /usr/share/nginx/html
