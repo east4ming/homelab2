@@ -23,7 +23,7 @@ app-template:
           # 官方镜像自带 acme.sh、dnsapi/dns_tencent、curl、openssl、jq。
           image:
             repository: docker.io/neilpang/acme.sh
-            tag: 3.1.7
+            tag: 3.1.8
           # 镜像入口 /entry.sh 只在 `daemon` 子命令下起 supercronic；这里用仓库里的
           # 脚本，调度交给 CronJob。
           command: ["/bin/sh"]
