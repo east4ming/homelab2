@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "enabled": true,
+  "options": {
+    "mode": "soft",
+    "crawlerScope": "all",
+    "edgeSnippets": false,
+    "ciGuard": "block",
+    "readmeBadge": true,
+    "forceRelicense": false
+  },
+  "backup": {},
+  "updatedAt": "2026-12-24T13:56:21.724Z"
+}
