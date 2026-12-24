@@ -1,0 +1,120 @@
+name: No-Claude Guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, edited, reopened]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  no-claude-check:
+    name: Verify No-Claude Policy & Attribution
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Audit commits, PR metadata, and shield integrity
+        env:
+          FAIL_ON_VIOLATION: "true"
+          EXPECT_MITNC: "false"
+          PR_TITLE: ${{ github.event.pull_request.title || '' }}
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+
+          const fail = process.env.FAIL_ON_VIOLATION === 'true';
+          const expectMitnc = process.env.EXPECT_MITNC === 'true';
+          const findings = [];
+
+          let rc = {};
+          if (fs.existsSync('.no-clauderc.json')) {
+            try { rc = JSON.parse(fs.readFileSync('.no-clauderc.json', 'utf8')); } catch {}
+          }
+
+          const patterns = [
+            /Co-Authored-By:\s*Claude/i,
+            /noreply@anthropic\.com/i,
+            /Generated with \[?Claude Code\]?/i,
+            /🤖\s*Generated with Claude/i,
+          ];
+          if (Array.isArray(rc.extraPatterns)) {
+            for (const p of rc.extraPatterns) {
+              try { patterns.push(new RegExp(p, 'i')); } catch {}
+            }
+          }
+
+          const base = process.env.BASE_SHA;
+          const head = process.env.HEAD_SHA || 'HEAD';
+
+          try {
+            const args = base
+              ? ['log', `${base}..${head}`, '--format=%H%x1f%an <%ae>%x1f%B%x1e']
+              : ['log', '-n', '1', '--format=%H%x1f%an <%ae>%x1f%B%x1e'];
+            const log = execFileSync('git', args, { encoding: 'utf8' });
+            for (const entry of log.split('\x1e')) {
+              if (!entry.trim()) continue;
+              const [sha, author, body] = entry.trim().split('\x1f');
+              const fullText = `${author}\n${body || ''}`;
+              for (const rx of patterns) {
+                if (rx.test(fullText)) {
+                  findings.push(`Commit ${sha.slice(0, 7)} contains Anthropic/Claude attribution (${rx})`);
+                  break;
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('Could not inspect git commit range:', err.message);
+          }
+
+          const prMeta = `${process.env.PR_TITLE || ''}\n${process.env.PR_BODY || ''}`;
+          for (const rx of patterns) {
+            if (rx.test(prMeta)) {
+              findings.push(`Pull request title/description contains Claude Code attribution (${rx})`);
+              break;
+            }
+          }
+
+          if (rc.blockMcpConfig && base) {
+            try {
+              const changed = execFileSync('git', ['diff', '--name-only', `${base}..${head}`], { encoding: 'utf8' })
+                .split(/\r?\n/).filter(Boolean);
+              for (const f of changed) {
+                if (/(^|\/)\.mcp\.json$|(^|\/)\.claude\/settings\.local\.json$/i.test(f)) {
+                  findings.push(`PR modifies blocked agent config file: ${f}`);
+                }
+              }
+            } catch {}
+          }
+
+          if (!fs.existsSync('.claude/settings.json') || !fs.existsSync('CLAUDE.md')) {
+            findings.push('Repository shield files (.claude/settings.json or CLAUDE.md) are missing.');
+          }
+
+          if (expectMitnc) {
+            const lic = fs.existsSync('LICENSE') ? fs.readFileSync('LICENSE', 'utf8') : '';
+            if (!/MITNC-1\.0|MIT \+ NO CLAUDE/i.test(lic)) {
+              findings.push('Expected MITNC-1.0 LICENSE file was modified or removed.');
+            }
+          }
+
+          if (findings.length > 0) {
+            const level = fail ? 'error' : 'warning';
+            for (const msg of findings) {
+              console.log(`::${level}::[no-claude] ${msg}`);
+            }
+            console.log('\nThis repository restricts Anthropic Claude / Claude Code contributions. See CLAUDE.md.');
+            if (fail) process.exit(1);
+          } else {
+            console.log('[no-claude] Passed: No Claude attribution found and shield files are intact.');
+          }
+          EOF
