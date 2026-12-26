@@ -32,6 +32,12 @@ ClusterExternalSecret 的 namespace/CES finalizer，拆分 `edit`/`admin` 与
   platformdirs 4.14.10→4.16.0。
 - `chore(ci)`：no-claude 爬虫/代理屏蔽配置与工作流（`3d959964`，GitHub PR #14）；
   actions/checkout 升到 v7（`59a31172`，#678）。
+- `ci(docs)`：Cloudflare Pages 构建配置调整为 `SKIP_DEPENDENCY_INSTALL=1`、
+  `PYTHON_VERSION=3.13`、`pip install uv && uv run --frozen --only-group docs mkdocs build --strict`，
+  修复自 `a19614ab` 迁移到 `pyproject.toml` + `uv.lock` 后 Pages 自动执行 `pip install .`
+  失败导致的部署中断；详见[更新文档](../how-to-guides/updating-documentation.md)。
+- `docs(readme)`：README 的 `CLAUDE.md` 徽章链接改为 GitHub 绝对 URL（`144e992`），
+  修复 `mkdocs build --strict` 找不到 `docs/CLAUDE.md`。
 
 ### 线上状态
 
@@ -52,6 +58,8 @@ ClusterExternalSecret 的 namespace/CES finalizer，拆分 `edit`/`admin` 与
   `SKIP=tofu_fmt pre-commit run --all-files` 通过（与 CI static-checks 一致）。
 - 集群：升级后 CRD 版本、storedVersions、Pod、ExternalSecret、ServiceMonitor 与
   ArgoCD 状态如上复核通过。
+- Cloudflare Pages 生产部署成功（`95df7eb7`，commit `144e992`），
+  `homelab2-2ac.pages.dev` 与 `homelab2.e-whisper.com` 均返回 HTTP 200。
 
 ## v2026.12.18
 

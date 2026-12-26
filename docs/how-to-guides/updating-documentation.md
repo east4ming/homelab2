@@ -22,10 +22,18 @@ Then visit [localhost:8000](http://localhost:8000)
 
 ## Deployment
 
-For stability and performance, it's running on [Cloudflare Pages](https://developers.cloudflare.com/pages/).
+文档站部署在 [Cloudflare Pages](https://developers.cloudflare.com/pages/) 上，由 `master` 分支推送触发生产构建，其他分支触发预览构建。Pages 项目设置必须与仓库的 uv 文档工具链一致：
+
+| 设置项 | 值 |
+| --- | --- |
+| Production branch | `master` |
+| Build command | `pip install uv && uv run --frozen --only-group docs mkdocs build --strict` |
+| Build output directory | `site` |
+| Environment variable | `SKIP_DEPENDENCY_INSTALL=1` |
+| Environment variable | `PYTHON_VERSION=3.13` |
+
+`SKIP_DEPENDENCY_INSTALL=1` 用于关闭 Cloudflare Pages 的 Python 自动依赖安装：该机制会检测根目录的 `pyproject.toml` 并执行裸 `pip install .`，而本项目通过 `[tool.uv] package = false` 声明为非打包项目，文档依赖也只放在 `docs` dependency group 中，自动安装因此必然失败。
+
+构建命令只从 `pyproject.toml` + `uv.lock` 安装 `docs` 组，再执行与 `docs/Dockerfile` 相同的 `mkdocs build --strict`，使本地、镜像与 Pages 使用同一份锁定依赖。
 
 To deploy, see this documentation: [MkDocs · Cloudflare Pages docs](https://developers.cloudflare.com/pages/framework-guides/deploy-an-mkdocs-site/#_top).
-
-Steps like below:
-
-![MkDocs Deploy On Cloudflare Pages](https://github.com/user-attachments/assets/5d9f3e21-bfd0-487f-85d4-469ab2196c5c)
