@@ -88,6 +88,7 @@ nav:
       - how-to-guides/media-management.md
       - how-to-guides/alternate-nas-nfs-setup.md
       - how-to-guides/updating-documentation.md
+      - how-to-guides/declaude.md
       - Troubleshooting:
           - how-to-guides/troubleshooting/pxe-boot.md
           - how-to-guides/troubleshooting/node-hang.md
