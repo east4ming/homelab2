@@ -2,6 +2,57 @@
 
 版本号格式与发布流程见 [版本管理](versioning.md)。新条目置顶，标题即 git 标签名。
 
+## v2026.12.26
+
+External Secrets Operator 升级到 3.0.0（PR #680，`861057d1`）。3.0 移除了
+`ExternalSecret` / `ClusterExternalSecret` / `SecretStore` / `ClusterSecretStore` 的
+`external-secrets.io/v1beta1` 与 Helm 值 `crds.unsafeServeV1Beta1`，取消
+ClusterExternalSecret 的 namespace/CES finalizer，拆分 `edit`/`admin` 与
+`external-secrets-edit` 的写权限，并拒绝显式 TLS 1.0/1.1 最低版本。
+
+升级前按官方迁移指南在当前 2.15.0 上完成存储版本迁移：通过 API 重写 21 个
+`ExternalSecret` 与 1 个 `ClusterSecretStore` 使其以 `v1` 持久化，并将四个 CRD 的
+`status.storedVersions` 从 `["v1beta1","v1"]` 改为 `["v1"]`。仓库内清单已全部使用
+`external-secrets.io/v1`，未设置 `crds.unsafeServeV1Beta1` 或 TLS 最低版本覆盖，
+没有 ClusterExternalSecret、SecretStore，也没有绑定到 `edit`/`admin`/`external-secrets-edit`
+的主体，且无需手工清理 ESO finalizer；因此没有除 Chart 依赖升级之外的代码改动。
+
+### 变更
+
+- `chore(deps)`：`platform/external-secrets/Chart.yaml` 的 `external-secrets` 由
+  `2.15.0` 升到 `3.0.0`（`861057d1`，#680）。
+- `chore(deps)`：Renovate 依赖聚合（#670–#679、`c7851007`…`daaafa54`）：`argo-cd`
+  10.20.9→10.20.12、`kube-prometheus-stack` 94.7.1→96.8.2、`rook-ceph` 与
+  `rook-ceph-cluster` v1.21.4→v1.21.5、`ceph-csi-drivers` 1.1.0→1.1.1、`renovate`
+  47.25.4→47.38.2、`grafana` 15.0.0→15.5.0、`rustfs` 1.0.7→1.1.0、`kor`
+  0.2.22→0.2.24；`acme.sh` 3.1.7→3.1.8、`redis` 8.8.1→8.12.1、文档镜像 nginx
+  1.27-alpine→1.31-alpine；开发工具 argocd 3.6.6→3.6.7、kubectl 1.37.4→1.38.0、
+  opentofu 1.13.11→1.13.12；Python 依赖 pymdown-extensions 13.1.2→14.0、
+  mkdocs-material 9.8.2→9.8.3、PyYAML 6.0.4→6.0.5、urllib3 2.8.0→2.8.1、
+  platformdirs 4.14.10→4.16.0。
+- `chore(ci)`：no-claude 爬虫/代理屏蔽配置与工作流（`3d959964`，GitHub PR #14）；
+  actions/checkout 升到 v7（`59a31172`，#678）。
+
+### 线上状态
+
+- `external-secrets` 三个 Deployment 均运行 `ghcr.io/external-secrets/external-secrets:v3.0.0`，
+  3/3 Pod `Running`；ArgoCD Application `Synced`/`Healthy`。
+- 四个 CRD 的 `spec.versions` 只剩 `v1`，`status.storedVersions=["v1"]`。
+- 21/21 `ExternalSecret` 为 `SecretSynced`/`Ready=True`；`ClusterSecretStore/global-secrets`
+  为 `Valid`/`ReadWrite`/`Ready=True`；三个 `ServiceMonitor` 与 metrics Service 保留。
+- 清理 `ClusterSecretStore/global-secrets` 的 `metadata.managedFields` 中 2.x 控制器遗留的
+  `v1beta1` 条目（含该条目的对象在 ArgoCD server-side diff 中会报
+  `request to convert CR to an invalid group/version: external-secrets.io/v1beta1`）；
+  `global-secrets` Application 恢复 `Synced`/`Healthy`，全集群 Application 均
+  `Synced`/`Healthy`。
+
+### 验证
+
+- 本地：`helm dependency update`、`helm template`（3.0.0）通过，渲染参数无 TLS 1.0/1.1；
+  `SKIP=tofu_fmt pre-commit run --all-files` 通过（与 CI static-checks 一致）。
+- 集群：升级后 CRD 版本、storedVersions、Pod、ExternalSecret、ServiceMonitor 与
+  ArgoCD 状态如上复核通过。
+
 ## v2026.12.18
 
 containerd v2.3.8 / v2.4.3（2026-12-03）合入 AppArmor stacked-profile 修复（PR #14487：
