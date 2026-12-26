@@ -1,7 +1,7 @@
 # East4Ming's Homelab2
 
 <!-- no-claude-badge:start -->
-[![Anthropic Claude: Opted Out](https://img.shields.io/badge/Anthropic_Claude-Opted_Out-dc2626.svg)](./CLAUDE.md)
+[![Anthropic Claude: Opted Out](https://img.shields.io/badge/Anthropic_Claude-Opted_Out-dc2626.svg)](https://github.com/east4ming/homelab2/blob/master/CLAUDE.md)
 <!-- no-claude-badge:end -->
 
 **[Features](#features) • [Get Started](#get-started) • [Documentation](https://homelab2.e-whisper.com)**
