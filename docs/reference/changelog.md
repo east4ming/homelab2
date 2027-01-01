@@ -2,6 +2,48 @@
 
 版本号格式与发布流程见 [版本管理](versioning.md)。新条目置顶，标题即 git 标签名。
 
+## v2027.01.01
+
+移除 robusta 告警渠道，Alertmanager 默认接收者统一为 ntfy（PR #683，`2375a774`）。
+删除 `robusta` 路由与 webhook receiver 后，告警不再发往
+`robusta-runner.default.svc.cluster.local`，根路由继续使用 `ntfy`。
+
+### 变更
+
+- `fix(monitoring)`：`system/monitoring-system/values.yaml` 删除 Alertmanager 的
+  `robusta` 路由与 webhook receiver，保留默认 `ntfy` 接收者与 Watchdog 路由
+  （`2375a774`，#683）。
+- `chore(docs)`：新增 deClaude 站点防护中间件 `functions/_middleware.js` 并更新
+  `mkdocs.yml`（`0afb4d25`，GitHub PR #15）。
+- `docs(declaude)`：新增 [deClaude 使用指南](../how-to-guides/declaude.md) 并加入导航
+  （`d434e34b`）。
+- `chore(dsh)`：`apps/deepseek-harness/values.yaml` 镜像
+  `0.3.0-rc.4-r1-market.1` → `0.4.0-rc.1-r1-market.1`（`f02ab8d6`）。
+- `chore(styleferry)`：`apps/styleferry/values.yaml` 镜像 `2.4.0` → `2.5.0`
+  （`56dd3a34`）。
+- `chore(deps)`：Renovate 非主版本依赖聚合（#682，`eacc8d87`）：renovate
+  47.38.2→47.44.13、argo-cd 10.20.12→10.20.13、kor 0.2.24→0.3.0、
+  kube-prometheus-stack 96.8.2→96.9.5、ceph-csi-drivers 1.1.1→1.1.2、
+  Pygments 2.21.0→2.21.1、pymdown-extensions 14.0→14.0.1、regex
+  2026.12.10→2026.12.23。
+
+### 线上状态
+
+- ArgoCD Application `monitoring-system` 同步至 `a9b2ac6d`，状态 `Synced`/`Healthy`。
+- Alertmanager 线上配置仅保留 `ntfy` receiver，根路由为 `receiver: ntfy`，无 robusta
+  路由或 receiver。
+- ArgoCD Application `deepseek-harness` 与 `styleferry` 均为 `Synced`/`Healthy`，
+  运行镜像分别为 `0.4.0-rc.1-r1-market.1` 与 `2.5.0`。
+
+### 验证
+
+- 本地：`helm template` 渲染的 Alertmanager 配置无 robusta，`helm lint
+  system/monitoring-system` 通过。
+- 集群：向 Alertmanager API 发送 `namespace="alert-pipeline-test"` 的测试告警，
+  Alertmanager 将告警路由到 `ntfy`，`alertmanager_notifications_total{integration="webhook"}`
+  从 8 增至 9；ntfy 收到 `[FIRING] TestAlert`，内容为「测试告警：robusta 渠道已移除，
+  默认渠道为 ntfy。」。
+
 ## v2026.12.26
 
 External Secrets Operator 升级到 3.0.0（PR #680，`861057d1`）。3.0 移除了
